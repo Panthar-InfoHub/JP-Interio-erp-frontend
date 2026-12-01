@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 
 import { ErrorState } from "@/components/common/StateMessages";
@@ -12,8 +13,9 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDashboard, useDashboardParams } from "@/hooks/dashboard/useDashboard";
+import { useDashboard, useDashboardParams, useScanTrend } from "@/hooks/dashboard/useDashboard";
 import { formatDateTime } from "@/lib/format/date";
+import { queryKeys } from "@/lib/query/queryKeys";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -40,9 +42,23 @@ function DashboardSkeleton() {
  */
 export function DashboardScreen() {
   const name = useAuthStore((state) => state.user?.name);
-  const { period, rankAsmsBy, setPeriod, setRankAsmsBy } = useDashboardParams();
+  const { period, rankAsmsBy, setPeriod, setRankAsmsBy, trendDays, setTrendDays } =
+    useDashboardParams();
   const dashboard = useDashboard(period, rankAsmsBy);
   const data = dashboard.data;
+  // Start the scan chart's request together with the cards (no waterfall); only the
+  // Admin and a Zonal Head with a zone get the chart (DEC-326). The card reads the same cache.
+  const getsTrend = useAuthStore(
+    (state) =>
+      state.user?.role.key === "admin" ||
+      (state.user?.role.key === "zonal_head" && Boolean(state.user.zone)),
+  );
+  useScanTrend(trendDays, getsTrend);
+  const queryClient = useQueryClient();
+  // Refresh reloads everything on the page: the cards and the scan chart (DEC-236, DEC-326).
+  const refreshing = useIsFetching({ queryKey: queryKeys.dashboard.all }) > 0;
+  const refresh = () =>
+    void queryClient.refetchQueries({ queryKey: queryKeys.dashboard.all, type: "active" });
 
   const header = (
     <PageHeader
@@ -55,14 +71,11 @@ export function DashboardScreen() {
           <PeriodSwitch value={period} onChange={setPeriod} />
           <Button
             variant="outline"
-            onClick={() => void dashboard.refetch()}
-            disabled={dashboard.isFetching}
+            onClick={refresh}
+            disabled={refreshing}
             aria-label="Refresh the numbers"
           >
-            <RefreshCw
-              data-icon="inline-start"
-              className={cn(dashboard.isFetching && "animate-spin")}
-            />
+            <RefreshCw data-icon="inline-start" className={cn(refreshing && "animate-spin")} />
             Refresh
           </Button>
         </>
@@ -86,6 +99,7 @@ export function DashboardScreen() {
   }
 
   const rankProps = { rankAsmsBy, onRankChange: setRankAsmsBy };
+  const trendProps = { trendDays, onTrendDaysChange: setTrendDays };
 
   return (
     <>
@@ -95,11 +109,11 @@ export function DashboardScreen() {
         aria-busy={dashboard.isFetching}
       >
         {data.role === "admin" ? (
-          <AdminDashboardView data={data} {...rankProps} />
+          <AdminDashboardView data={data} {...rankProps} {...trendProps} />
         ) : data.role === "sub_admin" ? (
           <SubAdminDashboardView data={data} />
         ) : data.role === "zonal_head" ? (
-          <ZonalHeadDashboardView data={data} {...rankProps} />
+          <ZonalHeadDashboardView data={data} {...rankProps} {...trendProps} />
         ) : null}
       </div>
     </>

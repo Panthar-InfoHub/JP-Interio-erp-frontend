@@ -35,6 +35,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/scan-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scan trend chart (scans per day)
+         * @description **`dashboard.view`, web console only, Admin and Zonal Head only** (Sub-Admin, ASM, Sales Executive → 403) (DEC-326).
+         *
+         *     - **One point per India day** for the last `days` days, **today included** (e.g. `days=7` on 30 Nov = 24 – 30 Nov).
+         *       A day with no scans is in the list with `scans: 0`. Oldest first.
+         *     - Counts **successful scans** only (refused scans are not scans).
+         *     - **Admin:** every scan. **Zonal Head:** scans **made in their zone** (the zone saved on the scan, DEC-222);
+         *       `zoneId` is in the reply. A Zonal Head with no zone gets zeros.
+         *     - `total` = scans in these days. `previousTotal` = scans in the `days` days just before. `changePercent` =
+         *       (total − previousTotal) ÷ previousTotal × 100, rounded to 1 decimal (negative = fewer); **null** when
+         *       `previousTotal` is 0 (show "—").
+         *     - Counted live on every call (DEC-211).
+         */
+        get: operations["getScanTrend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/scans.csv": {
         parameters: {
             query?: never;
@@ -525,6 +555,37 @@ export interface components {
                 requests: components["schemas"]["RequestCards"];
             };
         };
+        ScanTrend: {
+            /** @enum {integer} */
+            days: 7 | 30 | 90;
+            /**
+             * Format: uuid
+             * @description Zonal Head only; null if they have no zone
+             */
+            zoneId?: string | null;
+            /**
+             * Format: date
+             * @description First India day of the chart (YYYY-MM-DD)
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Last India day = today
+             */
+            to: string;
+            /** @description Successful scans in these days */
+            total: number;
+            /** @description Successful scans in the same number of days just before */
+            previousTotal: number;
+            /** @description Change against previousTotal in %, 1 decimal; null when previousTotal is 0 */
+            changePercent: number | null;
+            /** @description One per India day, oldest first; `days` items */
+            points: {
+                /** Format: date */
+                date: string;
+                scans: number;
+            }[];
+        };
         SuccessEnvelope: {
             /** @enum {boolean} */
             success: true;
@@ -677,6 +738,94 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["NotLoggedIn"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getScanTrend: {
+        parameters: {
+            query?: {
+                days?: "7" | "30" | "90";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chart data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "days": 7,
+                     *         "from": "2026-11-24",
+                     *         "to": "2026-11-30",
+                     *         "total": 2140,
+                     *         "previousTotal": 1808,
+                     *         "changePercent": 18.4,
+                     *         "points": [
+                     *           {
+                     *             "date": "2026-11-24",
+                     *             "scans": 260
+                     *           },
+                     *           {
+                     *             "date": "2026-11-25",
+                     *             "scans": 301
+                     *           },
+                     *           {
+                     *             "date": "2026-11-26",
+                     *             "scans": 0
+                     *           },
+                     *           {
+                     *             "date": "2026-11-27",
+                     *             "scans": 342
+                     *           },
+                     *           {
+                     *             "date": "2026-11-28",
+                     *             "scans": 398
+                     *           },
+                     *           {
+                     *             "date": "2026-11-29",
+                     *             "scans": 420
+                     *           },
+                     *           {
+                     *             "date": "2026-11-30",
+                     *             "scans": 419
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SuccessEnvelope"] & {
+                        data?: components["schemas"]["ScanTrend"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["NotLoggedIn"];
+            /** @description `FORBIDDEN`: not Admin / Zonal Head, or the field app */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "error": {
+                     *         "code": "FORBIDDEN",
+                     *         "message": "You do not have permission to do this",
+                     *         "requestId": "0192f5a0-1c2d-7e3f-8a9b-0c1d2e3f4a5b"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     downloadScansReport: {

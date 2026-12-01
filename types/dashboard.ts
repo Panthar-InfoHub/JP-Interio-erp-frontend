@@ -22,6 +22,10 @@ export type Leaderboards = S["Leaderboards"];
 export type TopPartner = Leaderboards["topPartners"][number];
 export type TopAsm = Leaderboards["topAsms"]["items"][number];
 
+/** `GET /dashboard/scan-trend` (DEC-326): scans per India day, Admin and Zonal Head. */
+export type ScanTrend = S["ScanTrend"];
+export type TrendDays = ScanTrend["days"];
+
 type Head = S["DashboardHead"];
 
 export interface AdminDashboard extends Head {

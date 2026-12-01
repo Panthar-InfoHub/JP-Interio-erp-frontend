@@ -1,6 +1,11 @@
+import {
+  PartnerHealthChart,
+  PayoutQueueChart,
+  RequestPipelineChart,
+} from "@/components/dashboard/sectionCharts";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { StatSection } from "@/components/dashboard/StatSection";
-import { inPeriod, REQUEST_STAGE_LABELS } from "@/components/dashboard/periodText";
+import { inPeriod } from "@/components/dashboard/periodText";
 import { formatCount, formatPoints, formatRupees } from "@/lib/format/number";
 import type {
   CountAmount,
@@ -33,6 +38,9 @@ export function PartnersSection({
     <StatSection
       title="Partners"
       description={`Active = scanned at least once in the last ${dormantDays} days.`}
+      chartTitle="Partner health (now)"
+      chartNote={`Out of ${formatCount(cards.total)} signed up. A partner can be in two groups (e.g. suspended and KYC waiting).`}
+      chart={<PartnerHealthChart cards={cards} />}
     >
       <StatCard label="Signed up" value={formatCount(cards.total)} hint="now" />
       <StatCard label={inPeriod("New", period)} value={formatCount(cards.newInPeriod)} />
@@ -74,7 +82,12 @@ export function PayoutsSection({
   period: DashboardPeriodKey;
 }) {
   return (
-    <StatSection title="Payouts">
+    <StatSection
+      title="Payouts"
+      chartTitle="Payouts by amount"
+      chartNote="Bar length is the money; the label also says how many."
+      chart={<PayoutQueueChart cards={cards} period={period} />}
+    >
       <StatCard
         label="Waiting for approval"
         {...countAmount(cards.waitingApproval)}
@@ -133,9 +146,12 @@ export function RequestsSection({
   cards: RequestCards;
   period: DashboardPeriodKey;
 }) {
-  const stages = Object.entries(cards.openByStage).filter(([, count]) => count > 0);
   return (
-    <StatSection title="Shipment & sample requests">
+    <StatSection
+      title="Shipment & sample requests"
+      chartTitle="Open requests by stage (now)"
+      chart={<RequestPipelineChart cards={cards} />}
+    >
       <StatCard label="Open" value={formatCount(cards.open)} hint="now" />
       <StatCard
         label="Open order value"
@@ -152,19 +168,6 @@ export function RequestsSection({
         hint="now"
         attention={cards.refundsWaiting > 0}
       />
-      {stages.length > 0 ? (
-        <div className="col-span-2 rounded-xl border bg-card p-4 shadow-sm lg:col-span-4">
-          <p className="text-sm text-muted-foreground">Open requests by stage (now)</p>
-          <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
-            {stages.map(([stage, count]) => (
-              <li key={stage} className="flex gap-2">
-                <span>{REQUEST_STAGE_LABELS[stage] ?? stage}</span>
-                <span className="font-semibold tabular-nums">{formatCount(count)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </StatSection>
   );
 }

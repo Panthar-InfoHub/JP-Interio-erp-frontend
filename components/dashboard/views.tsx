@@ -6,6 +6,7 @@ import { NoZoneMessage } from "@/components/common/NoZoneMessage";
 import { AsmPerformanceTable } from "@/components/dashboard/AsmPerformanceTable";
 import { LeaderboardsSection } from "@/components/dashboard/LeaderboardsSection";
 import { inPeriod } from "@/components/dashboard/periodText";
+import { ScanTrendCard } from "@/components/dashboard/ScanTrendCard";
 import {
   LiabilitySection,
   PartnersSection,
@@ -24,12 +25,19 @@ import type {
   AdminDashboard,
   AsmRanking,
   SubAdminDashboard,
+  TrendDays,
   ZonalHeadDashboard,
 } from "@/types/dashboard";
 
 interface RankProps {
   rankAsmsBy: AsmRanking;
   onRankChange: (ranking: AsmRanking) => void;
+}
+
+/** The scan chart's own range (DEC-326), Admin and Zonal Head. */
+interface TrendProps {
+  trendDays: TrendDays;
+  onTrendDaysChange: (days: TrendDays) => void;
 }
 
 const ROLE_ORDER = ["admin", "sub_admin", "zonal_head", "asm", "sales_executive"] as const;
@@ -46,10 +54,13 @@ export function AdminDashboardView({
   data,
   rankAsmsBy,
   onRankChange,
-}: { data: AdminDashboard } & RankProps) {
+  trendDays,
+  onTrendDaysChange,
+}: { data: AdminDashboard } & RankProps & TrendProps) {
   const { cards, period } = data;
   return (
     <div className="flex flex-col gap-8">
+      <ScanTrendCard days={trendDays} onDaysChange={onTrendDaysChange} scope="company" />
       <LeaderboardsSection
         boards={cards.leaderboards}
         rankAsmsBy={rankAsmsBy}
@@ -169,7 +180,9 @@ export function ZonalHeadDashboardView({
   data,
   rankAsmsBy,
   onRankChange,
-}: { data: ZonalHeadDashboard } & RankProps) {
+  trendDays,
+  onTrendDaysChange,
+}: { data: ZonalHeadDashboard } & RankProps & TrendProps) {
   const { cards, period } = data;
 
   // The page guard usually catches this first; the server's reply is the final word.
@@ -177,6 +190,7 @@ export function ZonalHeadDashboardView({
 
   return (
     <div className="flex flex-col gap-8">
+      <ScanTrendCard days={trendDays} onDaysChange={onTrendDaysChange} scope="zone" />
       <ZonePayoutsSection cards={cards.payouts} />
       <PartnersSection cards={cards.partners} period={period.key} dormantDays={data.dormantDays} />
       <ScansSection cards={cards.scans} period={period.key} />

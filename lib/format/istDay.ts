@@ -51,6 +51,30 @@ export function addDays(day: string, days: number): string {
   return new Date(Date.UTC(year!, month! - 1, date! + days)).toISOString().slice(0, 10);
 }
 
+const shortDay = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+});
+const longDay = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/**
+ * An India day "YYYY-MM-DD" as text, no time-zone shift: "24 Nov", or with `long`
+ * "Tue, 24 Nov 2026". For day-only values the server already counted in India time.
+ */
+export function formatDay(day: string, long = false): string {
+  if (!DAY.test(day)) return "—";
+  const [year, month, date] = day.split("-").map(Number);
+  const value = new Date(Date.UTC(year!, month! - 1, date!));
+  return (long ? longDay : shortDay).format(value);
+}
+
 /** A local calendar Date (from the date picker) → "YYYY-MM-DD", no time-zone shift. */
 export function toDayString(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");

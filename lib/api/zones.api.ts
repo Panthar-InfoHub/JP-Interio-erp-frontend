@@ -25,6 +25,9 @@ const base = (id: string) => `/zones/${encodeURIComponent(id)}`;
 export const zonesApi = {
   list: (params: ListZonesParams | ListQuery) => getPage<Zone>("/zones", { ...params }),
 
+  /** One zone with its Zonal Head and headcounts (any staff role). */
+  get: async (id: string) => (await apiClient.get<ApiSuccess<Zone>>(base(id))).data.data,
+
   /** Code is saved in CAPITALS; code and name must be unique (409 CONFLICT). */
   create: async (input: ZoneCreate) =>
     (await apiClient.post<ApiSuccess<Zone>>("/zones", input)).data,

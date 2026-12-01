@@ -46,6 +46,11 @@ export interface StaffTaskCounts {
   givenOpen: number;
 }
 
+/** A `GET /users?teamCounts=true` row (Org chart tables, DEC-328): `team` = the same numbers as `counts`. */
+export interface OrgStaffRow extends Staff {
+  team?: StaffTeamCounts | null;
+}
+
 /** `GET /users/:id`. */
 export interface StaffDetail extends Staff {
   counts: StaffTeamCounts | null;

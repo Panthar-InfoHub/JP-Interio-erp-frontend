@@ -349,6 +349,14 @@ export interface components {
             /** @description Sub-Admin areas (empty for other roles) */
             areas: string[];
         };
+        /** @description Only with `teamCounts=true` (DEC-328). Fields by role: see the parameter. null for Admin / Sub-Admin. */
+        TeamCounts: {
+            /** @description Zonal Head only */
+            asms: number;
+            /** @description Zonal Head and ASM */
+            salesExecutives: number;
+            partners: number;
+        } | null;
         OrgPerson: {
             /** Format: uuid */
             id: string;
@@ -521,11 +529,19 @@ export interface operations {
                 sort?: "name" | "-name" | "createdAt" | "-createdAt";
                 role?: "admin" | "sub_admin" | "zonal_head" | "asm" | "sales_executive";
                 zoneId?: string;
-                status?: "active" | "suspended" | "deactivated";
+                /** @description `current` = active or suspended (everyone not switched off), used by the Org chart (DEC-328) */
+                status?: "active" | "suspended" | "deactivated" | "current";
                 /** @description Everyone directly under this manager */
                 managerId?: string;
                 /** @description Part of the name, phone or email (any case) */
                 search?: string;
+                /**
+                 * @description `true` = each row also gets `team` (DEC-328), the same numbers as the profile's `counts`:
+                 *     Zonal Head `{ asms, salesExecutives, partners }` in their zone (all 0 without a zone); ASM
+                 *     `{ salesExecutives, partners }` under them; Sales Executive `{ partners }` assigned to them; Admin /
+                 *     Sub-Admin `null`. Switched-off people are not counted. Left out → no `team` field.
+                 */
+                teamCounts?: "true" | "false";
             };
             header?: never;
             path?: never;
@@ -540,7 +556,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: components["schemas"]["Staff"][];
+                        data?: (components["schemas"]["Staff"] & {
+                            team?: components["schemas"]["TeamCounts"];
+                        })[];
                         meta?: components["schemas"]["PageMeta"];
                     };
                 };

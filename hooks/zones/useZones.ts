@@ -15,6 +15,11 @@ export function useZoneList(query: Record<string, string | number>) {
   });
 }
 
+/** One zone with its Zonal Head and headcounts. */
+export function useZone(id: string) {
+  return useQuery({ queryKey: queryKeys.zones.detail(id), queryFn: () => zonesApi.get(id) });
+}
+
 /**
  * Active Zonal Heads with no zone yet: the only ones the server lets the Admin put in
  * charge of a zone (DEC-067). Loaded only while the "Set Zonal Head" pop-up is open.

@@ -8,6 +8,7 @@ export const queryKeys = {
     /** Active zones for pickers and filters. */
     options: ["zones", "options"] as const,
     list: (query: Record<string, string | number>) => ["zones", "list", query] as const,
+    detail: (id: string) => ["zones", "detail", id] as const,
   },
   users: {
     all: ["users"] as const,
@@ -24,6 +25,8 @@ export const queryKeys = {
   dashboard: {
     all: ["dashboard"] as const,
     view: (period: string, rankAsmsBy: string) => ["dashboard", period, rankAsmsBy] as const,
+    /** Under the `dashboard` root, so the page's Refresh reloads the chart too. */
+    scanTrend: (days: number) => ["dashboard", "scan-trend", days] as const,
   },
   kyc: {
     all: ["kyc"] as const,
