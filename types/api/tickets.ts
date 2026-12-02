@@ -33,6 +33,8 @@ export interface paths {
         /**
          * My tickets
          * @description **Partner, `tickets.create`.** My own tickets, newest first, paged. Optional `status` filter.
+         *     Each row has a short `descriptionPreview` for the ticket card (title = `categoryLabel`); the full text is on
+         *     `GET /partner/tickets/{id}` (G29, DEC-330).
          */
         get: operations["listMyTickets"];
         put?: never;
@@ -183,7 +185,7 @@ export interface components {
             /** @description Required for `resolved` / `rejected`; **not allowed** for `in_progress` (empty text counts as none) */
             note?: string;
         };
-        /** @description A list row (no description, no photo links — `photoCount` instead) */
+        /** @description A list row (a short description preview instead of the full text; no photo links — `photoCount` instead) */
         PartnerTicketRow: {
             /** Format: uuid */
             id: string;
@@ -192,6 +194,12 @@ export interface components {
             category: components["schemas"]["TicketCategory"];
             /** @example Damaged or unreadable QR sticker */
             categoryLabel: string;
+            /**
+             * @description The start of the description on one line (line breaks and extra spaces become one space). Longer than
+             *     120 characters → cut at the last whole word and ends with "…". Shorter → the whole text, no "…" (G29).
+             * @example The QR sticker on the 18mm ply sheet I bought from Sharma Hardware is torn and won't scan. I tried two…
+             */
+            descriptionPreview: string;
             status: components["schemas"]["TicketStatus"];
             /** @description Set when resolved / rejected */
             resolutionNote: string | null;
