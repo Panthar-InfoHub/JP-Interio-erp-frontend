@@ -19,7 +19,7 @@ export interface paths {
         /**
          * Scan a QR code
          * @description **Partner, `scans.create`, verified.** Send what the camera read.
-         *     - **201** `N points added`: a new scan; the points are in the wallet.
+         *     - **201** `N points added` (`1 point added` for a 1-point code): a new scan; the points are in the wallet.
          *     - **200** `This scan was already counted`: a retry of your own earlier scan; nothing new was added.
          */
         post: operations["scanCode"];
