@@ -38,6 +38,13 @@ export const queryKeys = {
     list: (query: Record<string, string | number>) => ["partners", "list", query] as const,
     detail: (id: string) => ["partners", "detail", id] as const,
   },
+  /** Adding a partner from the panel (F14). */
+  adminOnboarding: {
+    all: ["admin-onboarding"] as const,
+    drafts: ["admin-onboarding", "drafts"] as const,
+    detail: (id: string) => ["admin-onboarding", "detail", id] as const,
+    staffOptions: (zoneId: string | null) => ["admin-onboarding", "staff-options", zoneId] as const,
+  },
   ledger: {
     all: ["ledger"] as const,
     list: (query: Record<string, string | number>) => ["ledger", "list", query] as const,

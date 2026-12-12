@@ -1,5 +1,7 @@
 "use client";
 
+import { UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { FilterSelect } from "@/components/common/FilterSelect";
@@ -11,6 +13,7 @@ import { partnerColumns } from "@/components/partners/partnerColumns";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/auth/usePermission";
 import { useAsmOptions } from "@/hooks/data/useAsmOptions";
+import { useCanAddPartner } from "@/hooks/partners/useAdminOnboarding";
 import { usePartnerList } from "@/hooks/partners/usePartners";
 import { useListParams } from "@/hooks/useListParams";
 import { ACCOUNT_STATUS, PARTNER_TYPE_LABELS } from "@/lib/labels/partner";
@@ -33,6 +36,14 @@ export function PartnersScreen() {
   const isZonalHead = useAuthStore((state) => state.user?.role.key === "zonal_head");
   const list = useListParams({ defaultSort: "-createdAt", filters: FILTERS });
   const partners = usePartnerList(list.query);
+  // Add a partner from the panel: Admin and Partners Sub-Admin (F14, DEC-342).
+  const canAdd = useCanAddPartner();
+  const addButton = canAdd ? (
+    <Button nativeButton={false} render={<Link href="/partners/new" />}>
+      <UserPlus data-icon="inline-start" />
+      Add partner
+    </Button>
+  ) : null;
 
   // ASM filter: Admin and Zonal Head only (loading ASMs needs users.view, DEC-240).
   const canPickAsm = can("users.view");
@@ -46,6 +57,7 @@ export function PartnersScreen() {
       <PageHeader
         title="Partners"
         description="Verified partners. Partners waiting for KYC or rejected are in KYC review."
+        actions={addButton}
       />
 
       <DataTableToolbar
@@ -114,7 +126,7 @@ export function PartnersScreen() {
             <Button variant="outline" size="sm" onClick={() => list.clearFilters()}>
               Clear filters
             </Button>
-          ) : undefined
+          ) : (addButton ?? undefined)
         }
       />
     </>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/common/FormDialog";
+import { detailRules, optionalText as optional, requiredText } from "@/components/partners/forms/detailRules";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,23 +32,12 @@ type FormValues = Record<FieldName, string>;
 
 /** Same limits as the server (backend partnerProfile.schema.ts). */
 function schemaFor(needsFirmName: boolean) {
-  const required = (label: string, max: number) =>
-    z.string().trim().min(1, `${label} is required`).max(max, `At most ${max} characters`);
-  const optional = (max: number) => z.string().trim().max(max, `At most ${max} characters`);
   const pastDay = z
     .string()
     .refine((value) => value === "" || value <= todayInIndia(), "Cannot be in the future");
   return z.object({
-    name: required("Name", 100),
-    email: z.union([z.literal(""), z.email("Enter a valid email address").max(255)]),
-    address: required("Address", 500),
-    city: required("City", 100),
-    state: required("State", 100),
-    pincode: z
-      .string()
-      .trim()
-      .regex(/^[1-9][0-9]{5}$/, "Pincode must be 6 digits"),
-    businessName: needsFirmName ? required("Firm name", 150) : optional(150),
+    ...detailRules,
+    businessName: needsFirmName ? requiredText("Firm name", 150) : optional(150),
     ownerDob: pastDay,
     ownerAnniversaryDate: pastDay,
     ownerSpouseName: optional(100),

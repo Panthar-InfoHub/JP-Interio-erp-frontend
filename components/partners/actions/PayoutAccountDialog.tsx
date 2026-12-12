@@ -1,62 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { FormDialog } from "@/components/common/FormDialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import {
+  cleanPayoutAccount,
+  PAYOUT_ACCOUNT_FIELDS,
+  PayoutAccountFields,
+  payoutAccountSchema,
+  type PayoutAccountFormValues,
+} from "@/components/partners/forms/PayoutAccountFields";
 import { usePartnerActions } from "@/hooks/partners/usePartnerActions";
 import { applyServerFieldErrors, errorMessage } from "@/lib/forms/serverErrors";
-import { cn } from "@/lib/utils";
 import type { PayoutAccount, PayoutAccountChanges, PayoutAccountInput } from "@/types/partner";
-
-const FIELDS = ["method", "holderName", "accountNumber", "ifsc", "bankName", "upiId"] as const;
-type FormValues = {
-  method: "bank" | "upi";
-  holderName: string;
-  accountNumber: string;
-  ifsc: string;
-  bankName: string;
-  upiId: string;
-};
-
-// The server's formats (backend lib/crypto/sensitiveData.ts); checked again there.
-const noSpaces = (value: string) => value.replace(/[\s-]/g, "");
-const schema = z
-  .object({
-    method: z.enum(["bank", "upi"]),
-    holderName: z.string().trim().max(150, "At most 150 characters"),
-    accountNumber: z.string(),
-    ifsc: z.string(),
-    bankName: z.string().trim().max(150, "At most 150 characters"),
-    upiId: z.string(),
-  })
-  .superRefine((values, ctx) => {
-    if (values.method === "bank") {
-      if (!values.holderName) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["holderName"],
-          message: "Account holder's name is required",
-        });
-      }
-      if (!/^[0-9]{9,18}$/.test(noSpaces(values.accountNumber))) {
-        ctx.addIssue({ code: "custom", path: ["accountNumber"], message: "9 to 18 digits" });
-      }
-      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(noSpaces(values.ifsc).toUpperCase())) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["ifsc"],
-          message: "11 characters, like SBIN0001234",
-        });
-      }
-    } else if (!/^[a-z0-9._-]{2,256}@[a-z]{2,64}$/.test(values.upiId.trim().toLowerCase())) {
-      ctx.addIssue({ code: "custom", path: ["upiId"], message: "Like name@bank" });
-    }
-  });
 
 interface PayoutAccountDialogProps {
   partnerId: string;
@@ -78,7 +36,7 @@ export function PayoutAccountDialog({
 }: PayoutAccountDialogProps) {
   const { addAccount, editAccount } = usePartnerActions(partnerId);
   const editing = account !== null;
-  const initial: FormValues = {
+  const initial: PayoutAccountFormValues = {
     method: account?.method ?? "bank",
     holderName: account?.holderName ?? "",
     accountNumber: account?.accountNumber ?? "",
@@ -86,13 +44,14 @@ export function PayoutAccountDialog({
     bankName: account?.bankName ?? "",
     upiId: account?.upiId ?? "",
   };
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: initial });
-  const method = useWatch({ control: form.control, name: "method" });
-  const { errors } = form.formState;
+  const form = useForm<PayoutAccountFormValues>({
+    resolver: zodResolver(payoutAccountSchema),
+    defaultValues: initial,
+  });
   const pending = addAccount.isPending || editAccount.isPending;
 
   const onError = (error: unknown) => {
-    if (!applyServerFieldErrors(error, form.setError, FIELDS)) toast.error(errorMessage(error));
+    if (!applyServerFieldErrors(error, form.setError, PAYOUT_ACCOUNT_FIELDS)) toast.error(errorMessage(error));
   };
   const onDone = (message?: string) => {
     toast.success(message ?? (editing ? "Account updated" : "Account added"));
@@ -100,13 +59,7 @@ export function PayoutAccountDialog({
   };
 
   const save = form.handleSubmit((values) => {
-    const clean = {
-      holderName: values.holderName.trim(),
-      accountNumber: noSpaces(values.accountNumber),
-      ifsc: noSpaces(values.ifsc).toUpperCase(),
-      bankName: values.bankName.trim(),
-      upiId: values.upiId.trim().toLowerCase(),
-    };
+    const clean = cleanPayoutAccount(values);
 
     if (!editing) {
       const input: PayoutAccountInput =
@@ -145,24 +98,6 @@ export function PayoutAccountDialog({
     );
   });
 
-  const text = (
-    name: Exclude<keyof FormValues, "method">,
-    label: string,
-    props: React.ComponentProps<typeof Input> = {},
-  ) => (
-    <Field data-invalid={Boolean(errors[name])}>
-      <FieldLabel htmlFor={`account-${name}`}>{label}</FieldLabel>
-      <Input
-        id={`account-${name}`}
-        autoComplete="off"
-        aria-invalid={Boolean(errors[name])}
-        {...props}
-        {...form.register(name)}
-      />
-      <FieldError errors={[errors[name]]} />
-    </Field>
-  );
-
   return (
     <FormDialog
       open={open}
@@ -184,54 +119,7 @@ export function PayoutAccountDialog({
       onSubmit={save}
       size="md"
     >
-      <FieldGroup>
-        {!editing ? (
-          <Controller
-            control={form.control}
-            name="method"
-            render={({ field }) => (
-              <div role="radiogroup" aria-label="Account type" className="grid grid-cols-2 gap-2">
-                {(["bank", "upi"] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={field.value === option}
-                    onClick={() => field.onChange(option)}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      field.value === option
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {option === "bank" ? "Bank account" : "UPI ID"}
-                  </button>
-                ))}
-              </div>
-            )}
-          />
-        ) : null}
-
-        {method === "bank" ? (
-          <>
-            {text("holderName", "Account holder's name")}
-            {text("accountNumber", "Account number", { inputMode: "numeric" })}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {text("ifsc", "IFSC", { className: "uppercase" })}
-              {text("bankName", "Bank name (optional)")}
-            </div>
-          </>
-        ) : (
-          <>
-            {text("upiId", "UPI ID", { inputMode: "email", placeholder: "name@bank" })}
-            {text("holderName", "Name (optional)")}
-            <FieldDescription>
-              Check the UPI ID with the partner; payouts go straight to it.
-            </FieldDescription>
-          </>
-        )}
-      </FieldGroup>
+      <PayoutAccountFields form={form} showMethod={!editing} idPrefix="account" />
     </FormDialog>
   );
 }

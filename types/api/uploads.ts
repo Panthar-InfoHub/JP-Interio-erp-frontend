@@ -79,7 +79,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
-        /** @description You cannot upload for this purpose (e.g. a Zonal Head asking for a `kyc` link, or a Sub-Admin without the Products & Catalog area asking for a `product_image` link) */
+        /** @description You cannot upload for this purpose (e.g. a Zonal Head, or a Sub-Admin without the Partners & KYC area, asking for a `kyc` link, or a Sub-Admin without the Products & Catalog area asking for a `product_image` link) */
         Forbidden: {
             headers: {
                 [name: string]: unknown;

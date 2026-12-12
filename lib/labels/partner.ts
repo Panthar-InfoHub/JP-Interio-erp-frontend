@@ -1,4 +1,5 @@
 import type { StatusTone } from "@/components/common/StatusBadge";
+import type { OnboardingStep } from "@/types/onboarding";
 import type { AccountStatus, KycState, PartnerType, ReviewAction } from "@/types/partner";
 
 export const PARTNER_TYPE_LABELS: Record<PartnerType, string> = {
@@ -30,3 +31,15 @@ export const REVIEW_ACTION_LABELS: Record<ReviewAction, string> = {
 export function partnerTypeLabel(type: PartnerType | null | undefined): string {
   return type ? PARTNER_TYPE_LABELS[type] : "—";
 }
+
+/** The steps of adding a partner from the panel (F14), as the step bar and drafts list say them. */
+export const ONBOARDING_STEP_LABELS: Record<OnboardingStep | "partner_asm" | "review", string> = {
+  partner_asm: "Partner & ASM",
+  basic_info: "Details",
+  firm_details: "Firm details",
+  payout_account: "Bank / UPI",
+  kyc_documents: "KYC documents",
+  submit: "Ready to submit",
+  review: "Review",
+  done: "Done",
+};
