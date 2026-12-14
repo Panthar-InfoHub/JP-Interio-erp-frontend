@@ -57,7 +57,11 @@ export type Capability =
   | "dashboard.view"
   | "reports.view"
   | "fraud.review"
-  | "fraud.reverse_scan";
+  | "fraud.reverse_scan"
+  // Sales leads (F15, DEC-343 – DEC-345).
+  | "leads.view"
+  | "leads.manage"
+  | "leads.import";
 
 /**
  * Only for showing / hiding things on screen. The server checks every request again

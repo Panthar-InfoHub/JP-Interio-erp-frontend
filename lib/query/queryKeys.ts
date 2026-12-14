@@ -38,6 +38,15 @@ export const queryKeys = {
     list: (query: Record<string, string | number>) => ["partners", "list", query] as const,
     detail: (id: string) => ["partners", "detail", id] as const,
   },
+  /** Sales leads (F15). One root: an upload or a change refreshes lists, leads and uploads. */
+  leads: {
+    all: ["leads"] as const,
+    list: (query: Record<string, string | number>) => ["leads", "list", query] as const,
+    detail: (id: string) => ["leads", "detail", id] as const,
+    salespeople: ["leads", "salespeople"] as const,
+    imports: (query: Record<string, string | number>) => ["leads", "imports", query] as const,
+    importDetail: (id: string) => ["leads", "import", id] as const,
+  },
   /** Adding a partner from the panel (F14). */
   adminOnboarding: {
     all: ["admin-onboarding"] as const,

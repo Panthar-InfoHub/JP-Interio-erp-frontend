@@ -18,7 +18,10 @@ const FIELDS = ["panNumber", "panPhotoUrl", "aadhaarNumber", "aadhaarPhotoUrl"] 
 const cleanPan = (value: string) => value.replace(/\s/g, "").toUpperCase();
 const cleanAadhaar = (value: string) => value.replace(/[\s-]/g, "");
 const upload = (label: string) =>
-  z.string().nullable().refine((value) => Boolean(value), { message: `Upload the ${label}` });
+  z
+    .string()
+    .nullable()
+    .refine((value) => Boolean(value), { message: `Upload the ${label}` });
 
 const schema = z
   .object({
@@ -85,7 +88,11 @@ export function KycStep({ partnerId }: { partnerId: string }) {
     </Field>
   );
 
-  const file = (name: "panPhotoUrl" | "aadhaarPhotoUrl", label: string, onBusy: (b: boolean) => void) => (
+  const file = (
+    name: "panPhotoUrl" | "aadhaarPhotoUrl",
+    label: string,
+    onBusy: (b: boolean) => void,
+  ) => (
     <Controller
       control={form.control}
       name={name}

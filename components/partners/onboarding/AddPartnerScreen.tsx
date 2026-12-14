@@ -22,6 +22,7 @@ import { ReviewStep } from "@/components/partners/onboarding/ReviewStep";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLead } from "@/hooks/leads/useLeads";
 import { useCanAddPartner, useOnboarding } from "@/hooks/partners/useAdminOnboarding";
 import { isApiError } from "@/lib/api/errors";
 import { ONBOARDING_STEP_LABELS } from "@/lib/labels/partner";
@@ -52,6 +53,8 @@ export function AddPartnerScreen() {
   const searchParams = useSearchParams();
   const partnerId = searchParams.get("id");
   const starting = !partnerId && searchParams.get("start") === "1";
+  // Convert a sales lead (F15, DEC-344): step 1 with the lead's phone locked.
+  const leadId = starting ? searchParams.get("leadId") : null;
 
   if (!canAdd) return <NotFoundState />;
 
@@ -78,9 +81,16 @@ export function AddPartnerScreen() {
             viewing={null}
             onView={() => {}}
           />
-          <PartnerAsmStep
-            onStarted={(id) => router.replace(`/partners/new?id=${encodeURIComponent(id)}`)}
-          />
+          {leadId ? (
+            <ConvertLeadStart
+              leadId={leadId}
+              onStarted={(id) => router.replace(`/partners/new?id=${encodeURIComponent(id)}`)}
+            />
+          ) : (
+            <PartnerAsmStep
+              onStarted={(id) => router.replace(`/partners/new?id=${encodeURIComponent(id)}`)}
+            />
+          )}
         </>
       ) : (
         <OnboardingDrafts
@@ -89,6 +99,30 @@ export function AddPartnerScreen() {
         />
       )}
     </>
+  );
+}
+
+/** Step 1 for a lead being converted: loads the lead, then the step with its phone locked. */
+function ConvertLeadStart({
+  leadId,
+  onStarted,
+}: {
+  leadId: string;
+  onStarted: (partnerId: string) => void;
+}) {
+  const lead = useLead(leadId);
+  if (lead.isPending) return <Skeleton className="h-64 max-w-3xl" />;
+  if (lead.isError) {
+    if (isApiError(lead.error) && lead.error.status === 404) {
+      return <NotFoundState title="Lead not found" />;
+    }
+    return <ErrorState error={lead.error} onRetry={() => void lead.refetch()} />;
+  }
+  return (
+    <PartnerAsmStep
+      onStarted={onStarted}
+      lead={{ id: lead.data.id, name: lead.data.name, phone: lead.data.phone }}
+    />
   );
 }
 

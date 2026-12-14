@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookUser,
   Boxes,
   ClipboardCheck,
   ClipboardList,
@@ -61,6 +62,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         anyOf: ["dashboard.view"],
         area: "F3",
       },
+    ],
+  },
+  {
+    label: "Sales",
+    items: [
+      // Sales leads: Admin and every Sub-Admin (F15, DEC-345).
+      { label: "Leads", href: "/leads", icon: BookUser, anyOf: ["leads.view"], area: "F15" },
     ],
   },
   {

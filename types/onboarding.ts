@@ -93,9 +93,12 @@ export interface AsmOption extends StaffRef {
 }
 
 export interface StartOnboardingInput {
-  phone: string;
+  /** Not sent when converting a lead: the server uses the lead's phone. */
+  phone?: string;
   asmId: string;
   salesExecutiveId?: string | null;
+  /** Convert a sales lead (F15, DEC-344). */
+  leadId?: string;
 }
 
 export interface BasicInfoInput {

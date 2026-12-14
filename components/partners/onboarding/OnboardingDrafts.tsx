@@ -91,7 +91,9 @@ export function OnboardingDrafts({ onContinue, onStartNew }: OnboardingDraftsPro
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{formatPhone(draft.phone)}</TableCell>
                     <TableCell>{ONBOARDING_STEP_LABELS[draft.currentStep]}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatDate(draft.startedAt)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {formatDate(draft.startedAt)}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">
                       {formatDate(draft.removedAfter)}
                     </TableCell>

@@ -56,8 +56,8 @@ export function ReviewStep({ partnerId, onboarding }: ReviewStepProps) {
           <Info aria-hidden />
           <AlertDescription>
             Saved steps can&apos;t be changed here. To fix a detail, add the partner first, then use
-            Edit details or Payout accounts on their page. A wrong mobile number or ASM can be
-            fixed there too (Change mobile number, Move to another ASM).
+            Edit details or Payout accounts on their page. A wrong mobile number or ASM can be fixed
+            there too (Change mobile number, Move to another ASM).
           </AlertDescription>
         </Alert>
 

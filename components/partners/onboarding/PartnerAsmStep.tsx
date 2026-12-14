@@ -1,7 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { FilterSelect } from "@/components/common/FilterSelect";
@@ -12,40 +15,79 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { useStaffOptions, useStartOnboarding } from "@/hooks/partners/useAdminOnboarding";
 import { isApiError } from "@/lib/api/errors";
-import { toTenDigitMobile } from "@/lib/format/phone";
+import { formatPhone, toTenDigitMobile } from "@/lib/format/phone";
 
 const FIELDS = ["phone", "asmId", "salesExecutiveId"] as const;
 
-const schema = z
-  .object({
-    phone: z.string().refine((value) => toTenDigitMobile(value) !== null, {
-      message: "Enter a valid 10-digit Indian mobile number",
-    }),
-    phoneAgain: z.string(),
-    zoneId: z.string().nullable(),
-    asmId: z.string().nullable(),
-    salesExecutiveId: z.string().nullable(),
-  })
-  .superRefine((values, ctx) => {
-    const first = toTenDigitMobile(values.phone);
-    if (first && toTenDigitMobile(values.phoneAgain) !== first) {
-      ctx.addIssue({ code: "custom", path: ["phoneAgain"], message: "The numbers don't match" });
-    }
-    if (!values.zoneId) ctx.addIssue({ code: "custom", path: ["zoneId"], message: "Pick a zone" });
-    else if (!values.asmId) ctx.addIssue({ code: "custom", path: ["asmId"], message: "Pick an ASM" });
-  });
+/** From a lead (F15): the phone is the lead's and isn't typed or checked here. */
+function schemaFor(fromLead: boolean) {
+  return z
+    .object({
+      phone: z.string(),
+      phoneAgain: z.string(),
+      zoneId: z.string().nullable(),
+      asmId: z.string().nullable(),
+      salesExecutiveId: z.string().nullable(),
+    })
+    .superRefine((values, ctx) => {
+      if (!fromLead) {
+        const first = toTenDigitMobile(values.phone);
+        if (!first) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["phone"],
+            message: "Enter a valid 10-digit Indian mobile number",
+          });
+        } else if (toTenDigitMobile(values.phoneAgain) !== first) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["phoneAgain"],
+            message: "The numbers don't match",
+          });
+        }
+      }
+      if (!values.zoneId)
+        ctx.addIssue({ code: "custom", path: ["zoneId"], message: "Pick a zone" });
+      else if (!values.asmId)
+        ctx.addIssue({ code: "custom", path: ["asmId"], message: "Pick an ASM" });
+    });
+}
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof schemaFor>>;
+
+/** The lead being converted (F15, DEC-344): its phone is used, locked. */
+export interface ConvertingLead {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+/** Convert refusals that need the person to go back to the lead. */
+const LEAD_REFUSALS = [
+  "LEAD_CONVERTED",
+  "LEAD_ARCHIVED",
+  "LEAD_CHANGED",
+  "PHONE_ALREADY_REGISTERED",
+  "NOT_FOUND",
+];
 
 /**
  * Step 1 of "Add partner" (F14, DEC-341, DEC-342): the mobile number (typed twice, no OTP),
  * the zone, the ASM and (optional) one of that ASM's Sales Executives. Saving creates the
  * partner's account at once; these can't be changed here afterwards.
  */
-export function PartnerAsmStep({ onStarted }: { onStarted: (partnerId: string) => void }) {
+export function PartnerAsmStep({
+  onStarted,
+  lead = null,
+}: {
+  onStarted: (partnerId: string) => void;
+  /** Convert a sales lead: phone locked, `leadId` sent (F15). */
+  lead?: ConvertingLead | null;
+}) {
   const start = useStartOnboarding();
+  const [leadProblem, setLeadProblem] = useState<string | null>(null);
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schemaFor(lead !== null)),
     defaultValues: { phone: "", phoneAgain: "", zoneId: null, asmId: null, salesExecutiveId: null },
   });
   const { errors } = form.formState;
@@ -59,15 +101,29 @@ export function PartnerAsmStep({ onStarted }: { onStarted: (partnerId: string) =
   const seOptions = Object.fromEntries(ses.map((se) => [se.id, se.name ?? "Unnamed"]));
 
   const save = form.handleSubmit((values) => {
+    setLeadProblem(null);
     start.mutate(
       {
-        phone: toTenDigitMobile(values.phone) as string,
+        ...(lead ? { leadId: lead.id } : { phone: toTenDigitMobile(values.phone) as string }),
         asmId: values.asmId as string,
         salesExecutiveId: values.salesExecutiveId,
       },
       {
         onSuccess: ({ partnerId }) => onStarted(partnerId),
         onError: (error) => {
+          if (lead && isApiError(error)) {
+            // Someone already started converting this lead: open that onboarding.
+            const partnerId = (error.details as { partnerId?: string } | undefined)?.partnerId;
+            if (error.code === "LEAD_CONVERTING" && partnerId) {
+              toast.info(error.message);
+              onStarted(partnerId);
+              return;
+            }
+            if (LEAD_REFUSALS.includes(error.code) || error.status === 404) {
+              setLeadProblem(error.message);
+              return;
+            }
+          }
           if (isApiError(error)) {
             if (error.code === "PHONE_ALREADY_REGISTERED") {
               form.setError("phone", { message: error.message });
@@ -104,36 +160,56 @@ export function PartnerAsmStep({ onStarted }: { onStarted: (partnerId: string) =
       submitLabel="Create and next"
     >
       <FieldGroup>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={Boolean(errors.phone)}>
-            <FieldLabel htmlFor="add-phone">Mobile number</FieldLabel>
-            <Input
-              id="add-phone"
-              inputMode="tel"
-              autoComplete="off"
-              placeholder="98765 43210"
-              aria-invalid={Boolean(errors.phone)}
-              {...form.register("phone")}
-            />
-            <FieldError errors={[errors.phone]} />
+        {leadProblem && lead ? (
+          <div className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+            {leadProblem}{" "}
+            <Link href={`/leads/${lead.id}`} className="font-semibold underline">
+              Back to the lead
+            </Link>
+          </div>
+        ) : null}
+        {lead ? (
+          <Field>
+            <FieldLabel htmlFor="add-phone-locked">Mobile number</FieldLabel>
+            <Input id="add-phone-locked" value={formatPhone(lead.phone)} readOnly disabled />
+            <FieldDescription>
+              From the lead &ldquo;{lead.name}&rdquo;; it can&apos;t be changed. No OTP is sent.
+            </FieldDescription>
           </Field>
-          <Field data-invalid={Boolean(errors.phoneAgain)}>
-            <FieldLabel htmlFor="add-phone-again">Confirm mobile number</FieldLabel>
-            <Input
-              id="add-phone-again"
-              inputMode="tel"
-              autoComplete="off"
-              aria-invalid={Boolean(errors.phoneAgain)}
-              // Type it again; no pasting, so a typo isn't copied (no OTP, DEC-341).
-              onPaste={(event) => event.preventDefault()}
-              {...form.register("phoneAgain")}
-            />
-            <FieldError errors={[errors.phoneAgain]} />
-          </Field>
-        </div>
-        <FieldDescription>
-          No OTP is sent. The partner later logs in to the Partner App with this number.
-        </FieldDescription>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.phone)}>
+                <FieldLabel htmlFor="add-phone">Mobile number</FieldLabel>
+                <Input
+                  id="add-phone"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="98765 43210"
+                  aria-invalid={Boolean(errors.phone)}
+                  {...form.register("phone")}
+                />
+                <FieldError errors={[errors.phone]} />
+              </Field>
+              <Field data-invalid={Boolean(errors.phoneAgain)}>
+                <FieldLabel htmlFor="add-phone-again">Confirm mobile number</FieldLabel>
+                <Input
+                  id="add-phone-again"
+                  inputMode="tel"
+                  autoComplete="off"
+                  aria-invalid={Boolean(errors.phoneAgain)}
+                  // Type it again; no pasting, so a typo isn't copied (no OTP, DEC-341).
+                  onPaste={(event) => event.preventDefault()}
+                  {...form.register("phoneAgain")}
+                />
+                <FieldError errors={[errors.phoneAgain]} />
+              </Field>
+            </div>
+            <FieldDescription>
+              No OTP is sent. The partner later logs in to the Partner App with this number.
+            </FieldDescription>
+          </>
+        )}
 
         <Field data-invalid={Boolean(errors.zoneId)}>
           <FieldLabel htmlFor="add-zone">Zone</FieldLabel>
@@ -192,7 +268,9 @@ export function PartnerAsmStep({ onStarted }: { onStarted: (partnerId: string) =
                   value={field.value}
                   onChange={field.onChange}
                   options={seOptions}
-                  allLabel={!asmId ? "Pick an ASM first" : ses.length === 0 ? "None under this ASM" : "None"}
+                  allLabel={
+                    !asmId ? "Pick an ASM first" : ses.length === 0 ? "None under this ASM" : "None"
+                  }
                   disabled={!asmId || ses.length === 0}
                   className="w-full"
                 />

@@ -7,12 +7,7 @@ import { cn } from "@/lib/utils";
 
 /** A step on the "Add partner" page: the server's steps plus the first and the last screen. */
 export type PanelStep =
-  | "partner_asm"
-  | "basic_info"
-  | "firm_details"
-  | "payout_account"
-  | "kyc_documents"
-  | "review";
+  "partner_asm" | "basic_info" | "firm_details" | "payout_account" | "kyc_documents" | "review";
 
 interface OnboardingStepBarProps {
   steps: PanelStep[];

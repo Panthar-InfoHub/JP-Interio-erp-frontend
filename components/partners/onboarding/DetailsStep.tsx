@@ -26,14 +26,16 @@ const FIELDS = [
   "businessName",
 ] as const;
 
-const schema = z.object({
-  ...detailRules,
-  partnerType: z.enum(["carpenter", "dealer", "oem"], "Pick carpenter, dealer or OEM").nullable(),
-  businessName: optionalText(150),
-}).refine((values) => values.partnerType !== null, {
-  path: ["partnerType"],
-  message: "Pick carpenter, dealer or OEM",
-});
+const schema = z
+  .object({
+    ...detailRules,
+    partnerType: z.enum(["carpenter", "dealer", "oem"], "Pick carpenter, dealer or OEM").nullable(),
+    businessName: optionalText(150),
+  })
+  .refine((values) => values.partnerType !== null, {
+    path: ["partnerType"],
+    message: "Pick carpenter, dealer or OEM",
+  });
 
 type FormValues = z.infer<typeof schema>;
 

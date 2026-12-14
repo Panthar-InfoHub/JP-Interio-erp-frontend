@@ -407,8 +407,13 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    /** @description 10-digit Indian mobile (+91 / spaces are fine) */
-                    phone: string;
+                    /** @description 10-digit Indian mobile (+91 / spaces are fine). Required unless `leadId` is sent */
+                    phone?: string;
+                    /**
+                     * Format: uuid
+                     * @description Convert a sales lead (Module 19, DEC-344): the lead's phone is used (a sent `phone` must match it) and the new account is linked to the lead; on submit the lead becomes Converted
+                     */
+                    leadId?: string;
                     /**
                      * Format: uuid
                      * @description An active ASM (from staff-options)
@@ -441,7 +446,7 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["NotLoggedIn"];
             403: components["responses"]["Forbidden"];
-            /** @description `PHONE_ALREADY_REGISTERED`; `ASM_NOT_ACTIVE` "Pick an active ASM."; `SE_NOT_UNDER_ASM` "Pick an active Sales Executive of this ASM." */
+            /** @description `PHONE_ALREADY_REGISTERED`; `ASM_NOT_ACTIVE` "Pick an active ASM."; `SE_NOT_UNDER_ASM` "Pick an active Sales Executive of this ASM."; with `leadId`: `LEAD_CONVERTED`, `LEAD_ARCHIVED`, `LEAD_CONVERTING` (`details.partnerId`: continue that one), `LEAD_CHANGED`. Unknown lead → 404 */
             409: {
                 headers: {
                     [name: string]: unknown;
