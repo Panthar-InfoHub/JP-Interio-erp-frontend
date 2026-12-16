@@ -1,11 +1,22 @@
 "use client";
 
-import { ArrowRightLeft, ChevronDown, Pencil, Power, PowerOff, ShieldCheck } from "lucide-react";
+import {
+  ArrowRightLeft,
+  ChevronDown,
+  Pencil,
+  Power,
+  PowerOff,
+  ShieldCheck,
+  ShieldMinus,
+  ShieldPlus,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EditStaffDialog } from "@/components/staff/actions/EditStaffDialog";
+import { MakeSubAdminDialog } from "@/components/staff/actions/MakeSubAdminDialog";
 import { MoveStaffDialog } from "@/components/staff/actions/MoveStaffDialog";
 import { EditAreasDialog } from "@/components/sub-admins/EditAreasDialog";
 import { Button } from "@/components/ui/button";
@@ -18,12 +29,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCan } from "@/hooks/auth/usePermission";
 import { useStaffActions } from "@/hooks/staff/useStaffActions";
+import { isApiError } from "@/lib/api/errors";
 import { errorMessage } from "@/lib/forms/serverErrors";
 import { staffActionsFor } from "@/lib/staff/staffRules";
 import { useAuthStore } from "@/stores/auth.store";
 import type { StaffDetail } from "@/types/staff";
 
-type Open = "edit" | "areas" | "move" | "toggle" | null;
+type Open = "edit" | "areas" | "move" | "toggle" | "makeAdmin" | "makeSubAdmin" | null;
 
 /** What switching off means for each role (DEC-065), shown before confirming. */
 function switchOffText(member: StaffDetail): string {
@@ -41,7 +53,7 @@ function switchOffText(member: StaffDetail): string {
 
 /**
  * "Actions" on a staff member's page (F6 T3): Edit, Edit areas (Sub-Admins, Admin only,
- * F13 DEC-302), Move, Switch off / on — each shown
+ * F13 DEC-302), Make Admin / Make Sub-Admin (F16, DEC-347), Move, Switch off / on — each shown
  * only when this person may do it (`staffActionsFor`); the server checks again and its
  * refusal (open tasks, open requests, a team left …) is shown as its own message.
  * Pop-ups mount only while open, so each opening starts fresh.
@@ -50,11 +62,16 @@ export function StaffActionsMenu({ member }: { member: StaffDetail }) {
   const can = useCan();
   const user = useAuthStore((state) => state.user);
   const [open, setOpen] = useState<Open>(null);
-  const { deactivate, reactivate } = useStaffActions(member.id);
+  const router = useRouter();
+  const { deactivate, reactivate, makeAdmin } = useStaffActions(member.id);
   const flags = staffActionsFor(user ? { id: user.id, role: user.role.key } : null, can, member);
   // Sub-Admin areas: the Admin only (sub_admins.manage), any status (DEC-301, DEC-302).
   const canEditAreas = member.role.key === "sub_admin" && can("sub_admins.manage");
-  if (!flags.edit && !flags.move && !flags.toggle && !canEditAreas) return null;
+  // Sub-Admin ↔ Admin (Module 20, DEC-347): the server's flags say when they apply.
+  const canMakeAdmin = member.canMakeAdmin === true;
+  const canMakeSubAdmin = member.canMakeSubAdmin === true;
+  const roleChange = canMakeAdmin || canMakeSubAdmin;
+  if (!flags.edit && !flags.move && !flags.toggle && !canEditAreas && !roleChange) return null;
 
   const isOff = member.status === "deactivated";
   const toggle = isOff ? reactivate : deactivate;
@@ -68,6 +85,28 @@ export function StaffActionsMenu({ member }: { member: StaffDetail }) {
       },
       onError: (error) => {
         toast.error(errorMessage(error));
+        close();
+      },
+    });
+
+  const runMakeAdmin = () =>
+    makeAdmin.mutate(undefined, {
+      onSuccess: (reply) => {
+        toast.success(reply.message ?? "They are now an Admin");
+        close();
+      },
+      onError: (error) => {
+        // Open tasks given to them (DEC-347): offer to open those tasks.
+        if (isApiError(error) && error.code === "OPEN_TASKS") {
+          toast.error(error.message, {
+            action: {
+              label: "Open tasks",
+              onClick: () => router.push(`/tasks?assignedToId=${encodeURIComponent(member.id)}`),
+            },
+          });
+        } else {
+          toast.error(errorMessage(error));
+        }
         close();
       },
     });
@@ -100,9 +139,23 @@ export function StaffActionsMenu({ member }: { member: StaffDetail }) {
                 : "Move to another zone"}
             </DropdownMenuItem>
           ) : null}
+          {canMakeAdmin ? (
+            <DropdownMenuItem onClick={() => setOpen("makeAdmin")}>
+              <ShieldPlus />
+              Make Admin
+            </DropdownMenuItem>
+          ) : null}
+          {canMakeSubAdmin ? (
+            <DropdownMenuItem onClick={() => setOpen("makeSubAdmin")}>
+              <ShieldMinus />
+              Make Sub-Admin
+            </DropdownMenuItem>
+          ) : null}
           {flags.toggle ? (
             <>
-              {flags.edit || flags.move || canEditAreas ? <DropdownMenuSeparator /> : null}
+              {flags.edit || flags.move || canEditAreas || roleChange ? (
+                <DropdownMenuSeparator />
+              ) : null}
               {isOff ? (
                 <DropdownMenuItem onClick={() => setOpen("toggle")}>
                   <Power />
@@ -127,6 +180,20 @@ export function StaffActionsMenu({ member }: { member: StaffDetail }) {
       ) : null}
       {open === "move" ? (
         <MoveStaffDialog member={member} open onOpenChange={(next) => !next && close()} />
+      ) : null}
+      {open === "makeAdmin" ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => !next && close()}
+          title={`Make ${member.name ?? "this Sub-Admin"} an Admin?`}
+          description="They get full access to everything in the panel, like you. Their Sub-Admin areas are removed. They are logged out and must log in again. Refused while tasks given to them are still open."
+          confirmLabel="Make Admin"
+          pending={makeAdmin.isPending}
+          onConfirm={runMakeAdmin}
+        />
+      ) : null}
+      {open === "makeSubAdmin" ? (
+        <MakeSubAdminDialog member={member} open onOpenChange={(next) => !next && close()} />
       ) : null}
       {open === "toggle" ? (
         <ConfirmDialog

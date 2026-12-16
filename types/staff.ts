@@ -55,4 +55,8 @@ export interface OrgStaffRow extends Staff {
 export interface StaffDetail extends Staff {
   counts: StaffTeamCounts | null;
   tasks?: StaffTaskCounts;
+  /** Module 20 (DEC-347): show "Make Admin" (I'm an Admin, this is an active Sub-Admin). */
+  canMakeAdmin?: boolean;
+  /** Show "Make Sub-Admin" (another active Admin, never myself). */
+  canMakeSubAdmin?: boolean;
 }

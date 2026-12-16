@@ -256,6 +256,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{id}/make-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a Sub-Admin an Admin (Module 20)
+         * @description **Admins only** (`sub_admins.manage`). DEC-347. No body. One transaction, audited (`user.role_change`).
+         *
+         *     - The person must be an **active Sub-Admin** with **no open tasks given to them** (Admins hold no tasks).
+         *     - Their **areas are removed** and their manager cleared. They **stay logged in**; the new role works at once.
+         *
+         *     | Refusal | Code |
+         *     |---|---|
+         *     | not a Sub-Admin | 409 `WRONG_ROLE` "Only a Sub-Admin can be made an Admin." |
+         *     | switched off | 409 `USER_NOT_ACTIVE` "Only an active staff member can change role. Switch them back on first." |
+         *     | open tasks given to them | 409 `OPEN_TASKS` "X has 3 open task(s) given to them. Complete or cancel them first." `details.openTasks` |
+         *     | no such staff member / a partner | 404 "Staff member not found" |
+         */
+        post: operations["makeAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{id}/make-sub-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make another Admin a Sub-Admin (Module 20)
+         * @description **Admins only** (`sub_admins.manage`). DEC-347. One transaction, audited (`user.role_change`).
+         *
+         *     - The person must be **another active Admin** (never yourself: 403), and at least one **other active Admin**
+         *       must remain (409 `LAST_ADMIN`).
+         *     - They become a Sub-Admin with the **areas sent** (none allowed). Their manager becomes **you**, and every
+         *       Zonal Head / Sub-Admin who reported to them **now reports to you** (task escalation follows the manager).
+         *     - They **stay logged in**; the new role works at once.
+         */
+        post: operations["makeSubAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me": {
         parameters: {
             query?: never;
@@ -753,6 +813,10 @@ export interface operations {
                                 /** @example 0 */
                                 givenOpen: number;
                             };
+                            /** @description Module 20 (DEC-347): show "Make Admin" (I can manage Sub-Admins, this is an active Sub-Admin) */
+                            canMakeAdmin?: boolean;
+                            /** @description Module 20: show "Make Sub-Admin" (another active Admin, never myself) */
+                            canMakeSubAdmin?: boolean;
                         };
                     };
                 };
@@ -1195,6 +1259,118 @@ export interface operations {
             };
             401: components["responses"]["NotLoggedIn"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    makeAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description "X is now an Admin"; `data` = the staff member (role Admin, `areas: []`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope"] & {
+                        data?: components["schemas"]["Staff"];
+                    };
+                };
+            };
+            401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["Forbidden"];
+            /** @description Staff member not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `WRONG_ROLE`, `USER_NOT_ACTIVE` or `OPEN_TASKS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    makeSubAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "areas": [
+                 *         "partners",
+                 *         "rewards"
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    /** @description 0 – 6 different areas */
+                    areas: ("products" | "qr" | "rewards" | "partners" | "tasks" | "requests")[];
+                };
+            };
+        };
+        responses: {
+            /** @description "X is now a Sub-Admin" (+ "N staff member(s) who reported to them now report to you."); `data` = the staff member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope"] & {
+                        data?: components["schemas"]["Staff"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["NotLoggedIn"];
+            /** @description `FORBIDDEN`: not an Admin, or yourself ("You can't change your own role.") */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Staff member not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `WRONG_ROLE` "Only an Admin can be made a Sub-Admin.", `USER_NOT_ACTIVE` or `LAST_ADMIN` "There must always be at least one active Admin." */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     updateMe: {

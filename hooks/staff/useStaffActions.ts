@@ -18,6 +18,8 @@ function useRefreshStaff() {
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.zones.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.partners.all }),
+      // Sub-Admin ↔ Admin changes the Sub-Admins list too (Module 20).
+      queryClient.invalidateQueries({ queryKey: queryKeys.subAdmins.all }),
     ]);
   };
 }
@@ -42,6 +44,11 @@ export function useStaffActions(id: string) {
     reactivate: useMutation({ mutationFn: () => usersApi.reactivate(id), onSuccess: refresh }),
     transfer: useMutation({
       mutationFn: (target: { asmId: string } | { zoneId: string }) => usersApi.transfer(id, target),
+      onSuccess: refresh,
+    }),
+    makeAdmin: useMutation({ mutationFn: () => usersApi.makeAdmin(id), onSuccess: refresh }),
+    makeSubAdmin: useMutation({
+      mutationFn: (areas: string[]) => usersApi.makeSubAdmin(id, areas),
       onSuccess: refresh,
     }),
   };

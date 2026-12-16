@@ -49,6 +49,14 @@ export const usersApi = {
   transfer: async (id: string, target: { asmId: string } | { zoneId: string }) =>
     (await apiClient.post<ApiSuccess<Staff>>(`${base(id)}/transfer`, target)).data,
 
+  /** Sub-Admin → Admin (Module 20, DEC-347). Their logins end; they log in again. */
+  makeAdmin: async (id: string) =>
+    (await apiClient.post<ApiSuccess<Staff>>(`${base(id)}/make-admin`)).data,
+
+  /** Another Admin → Sub-Admin with these areas (none allowed). Never yourself. */
+  makeSubAdmin: async (id: string, areas: string[]) =>
+    (await apiClient.post<ApiSuccess<Staff>>(`${base(id)}/make-sub-admin`, { areas })).data,
+
   /** Active staff of one role, A → Z (100 = the server's page maximum). */
   listByRole: (role: "admin" | "sub_admin" | "zonal_head") =>
     getPage<StaffOption>("/users", { role, status: "active", sort: "name", limit: 100 }),
