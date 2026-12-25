@@ -272,7 +272,8 @@ export interface paths {
          * @description **Admins only** (`sub_admins.manage`). DEC-347. No body. One transaction, audited (`user.role_change`).
          *
          *     - The person must be an **active Sub-Admin** with **no open tasks given to them** (Admins hold no tasks).
-         *     - Their **areas are removed** and their manager cleared. They **stay logged in**; the new role works at once.
+         *     - Their **areas are removed** and their manager cleared. **All their logins end** (a login token carries the role):
+         *       they log in again with the new role.
          *
          *     | Refusal | Code |
          *     |---|---|
@@ -307,7 +308,7 @@ export interface paths {
          *       must remain (409 `LAST_ADMIN`).
          *     - They become a Sub-Admin with the **areas sent** (none allowed). Their manager becomes **you**, and every
          *       Zonal Head / Sub-Admin who reported to them **now reports to you** (task escalation follows the manager).
-         *     - They **stay logged in**; the new role works at once.
+         *     - **All their logins end**: they log in again with the new role.
          */
         post: operations["makeSubAdmin"];
         delete?: never;
@@ -1272,7 +1273,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description "X is now an Admin"; `data` = the staff member (role Admin, `areas: []`) */
+            /** @description "X is now an Admin. They need to log in again."; `data` = the staff member (role Admin, `areas: []`) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1331,7 +1332,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description "X is now a Sub-Admin" (+ "N staff member(s) who reported to them now report to you."); `data` = the staff member */
+            /** @description "X is now a Sub-Admin. They need to log in again." (+ "N staff member(s) who reported to them now report to you."); `data` = the staff member */
             200: {
                 headers: {
                     [name: string]: unknown;

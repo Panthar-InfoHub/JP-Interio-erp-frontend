@@ -10,7 +10,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Partner list (verified only) */
+        /**
+         * Partner list (verified by default; pending or rejected on request)
+         * @description Partners in your scope: a Sales Executive sees the partners **assigned to them**, an ASM **their own** partners
+         *     (including those assigned to their Sales Executives), a Zonal Head their zone, the Admin and the Partners & KYC
+         *     Sub-Admin everyone.
+         *
+         *     - **`kycState`** (DEC-351): `verified` (default), `pending` (sent for KYC, waiting for the check) or `rejected`.
+         *       Unfinished sign-ups are never in this list: field staff get them from `GET /field/onboarding/drafts`.
+         *     - `submittedAt`: when the partner was (last) sent for KYC.
+         *     - `verifiedAt`: verified partners only, else `null`.
+         *     - `rejectionReason`: rejected partners only, else `null`.
+         *     - `salesExecutive`: `null` when the partner has none. `businessName`: may be `null` for a carpenter.
+         */
         get: operations["listPartners"];
         put?: never;
         post?: never;
@@ -724,6 +736,8 @@ export interface operations {
     listPartners: {
         parameters: {
             query?: {
+                /** @description verified (default), pending or rejected */
+                kycState?: "verified" | "pending" | "rejected";
                 partnerType?: "carpenter" | "dealer" | "oem";
                 zoneId?: string;
                 asmId?: string;
@@ -741,7 +755,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description One page of verified partners */
+            /** @description One page of partners */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -773,7 +787,9 @@ export interface operations {
                      *             "name": "TEST SE 2"
                      *           },
                      *           "joinedAt": "2026-11-12T10:00:00.000Z",
-                     *           "verifiedAt": "2026-11-16T05:00:00.000Z"
+                     *           "submittedAt": "2026-11-14T08:30:00.000Z",
+                     *           "verifiedAt": "2026-11-16T05:00:00.000Z",
+                     *           "rejectionReason": null
                      *         }
                      *       ],
                      *       "meta": {

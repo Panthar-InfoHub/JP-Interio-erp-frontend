@@ -13,6 +13,7 @@ import { PartnerHistoryTab } from "@/components/partners/detail/PartnerHistoryTa
 import { PartnerKycTab } from "@/components/partners/detail/PartnerKycTab";
 import { PartnerPayoutsTab } from "@/components/partners/detail/PartnerPayoutsTab";
 import { PartnerPointsTab } from "@/components/partners/detail/PartnerPointsTab";
+import { PartnerQuotationsTab } from "@/components/partners/detail/PartnerQuotationsTab";
 import { PartnerRequestsTab } from "@/components/partners/detail/PartnerRequestsTab";
 import { PartnerSummary } from "@/components/partners/detail/PartnerSummary";
 import { PartnerTicketsTab } from "@/components/partners/detail/PartnerTicketsTab";
@@ -57,13 +58,13 @@ type Tab =
   | "payouts"
   | "requests"
   | "tickets"
+  | "quotations"
   | "history";
 
 /**
  * Partner 360 (any state). Header + summary boxes, then tabs (DEC-240, DEC-258, DEC-297):
  * Details · KYC documents · Payout accounts · Points · Scans · Payouts · Requests · Tickets ·
- * History, each
- * shown only to roles allowed to see it. The open tab is kept as `?tab=`.
+ * Quotations (DEC-352) · History, each shown only to roles allowed to see it. The open tab is kept as `?tab=`.
  */
 export function PartnerDetailScreen() {
   const { id } = useParams<{ id: string }>();
@@ -116,6 +117,8 @@ export function PartnerDetailScreen() {
     ...(data.requests ? [{ value: "requests" as const, label: "Requests" }] : []),
     // Shown when the server sends the tickets box (the Admin only, DEC-297).
     ...(data.tickets ? [{ value: "tickets" as const, label: "Tickets" }] : []),
+    // The Admin only (F17, DEC-352).
+    ...(can("quotations.manage") ? [{ value: "quotations" as const, label: "Quotations" }] : []),
     { value: "history", label: "History" },
   ];
   const requested = searchParams.get("tab");
@@ -153,6 +156,7 @@ export function PartnerDetailScreen() {
           {tab === "tickets" && data.tickets ? (
             <PartnerTicketsTab partnerId={data.partnerId} box={data.tickets} />
           ) : null}
+          {tab === "quotations" ? <PartnerQuotationsTab partnerId={data.partnerId} /> : null}
           {tab === "history" ? <PartnerHistoryTab partner={data} /> : null}
         </TabsContent>
       </Tabs>

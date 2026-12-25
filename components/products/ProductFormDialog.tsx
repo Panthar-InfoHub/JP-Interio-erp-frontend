@@ -27,6 +27,8 @@ const FIELDS = [
   "thickness",
   "size",
   "grade",
+  "hsnCode",
+  "gstPercent",
   "imageUrl",
 ] as const;
 type FieldName = (typeof FIELDS)[number];
@@ -47,6 +49,15 @@ const schema = z.object({
   thickness: z.string().trim().max(50, "At most 50 characters"),
   size: z.string().trim().max(100, "At most 100 characters"),
   grade: z.string().trim().max(50, "At most 50 characters"),
+  hsnCode: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}|\d{6}|\d{8})?$/, "4, 6 or 8 digits"),
+  gstPercent: z
+    .string()
+    .trim()
+    .regex(/^(\d{1,3}(\.\d{1,2})?)?$/, "A number with at most 2 decimals, e.g. 18")
+    .refine((value) => Number(value) <= 100, "At most 100"),
   imageUrl: z.string().min(1, "Add the product image"),
 });
 
@@ -63,6 +74,9 @@ function startValues(product: Product | null): FormValues {
     thickness: product?.thickness ?? "",
     size: product?.size ?? "",
     grade: product?.grade ?? "",
+    hsnCode: product?.hsnCode ?? "",
+    // "18.00" → "18": easier to read and edit.
+    gstPercent: product?.gstPercent ? String(Number(product.gstPercent)) : "",
     imageUrl: product?.imageUrl ?? "",
   };
 }
@@ -135,6 +149,8 @@ export function ProductFormDialog({ product, open, onOpenChange }: ProductFormDi
       thickness: clean(values.thickness),
       size: clean(values.size),
       grade: clean(values.grade),
+      hsnCode: values.hsnCode.trim(),
+      gstPercent: values.gstPercent.trim(),
       imageUrl: values.imageUrl,
     };
 
@@ -150,6 +166,8 @@ export function ProductFormDialog({ product, open, onOpenChange }: ProductFormDi
           ...(next.thickness ? { thickness: next.thickness } : {}),
           ...(next.size ? { size: next.size } : {}),
           ...(next.grade ? { grade: next.grade } : {}),
+          ...(next.hsnCode ? { hsnCode: next.hsnCode } : {}),
+          ...(next.gstPercent ? { gstPercent: next.gstPercent } : {}),
         },
         { onSuccess: (reply) => onDone(reply.message, "Product added"), onError },
       );
@@ -165,6 +183,8 @@ export function ProductFormDialog({ product, open, onOpenChange }: ProductFormDi
     if (next.thickness !== initial.thickness) changes.thickness = next.thickness || null;
     if (next.size !== initial.size) changes.size = next.size || null;
     if (next.grade !== initial.grade) changes.grade = next.grade || null;
+    if (next.hsnCode !== initial.hsnCode) changes.hsnCode = next.hsnCode || null;
+    if (next.gstPercent !== initial.gstPercent) changes.gstPercent = next.gstPercent || null;
     if (next.imageUrl !== initial.imageUrl) changes.imageUrl = next.imageUrl;
     if (Object.keys(changes).length === 0) {
       toast.info("Nothing changed");
@@ -297,6 +317,20 @@ export function ProductFormDialog({ product, open, onOpenChange }: ProductFormDi
           {textField("thickness", "Thickness (optional)", { placeholder: "e.g. 18 mm" })}
           {textField("size", "Size (optional)", { placeholder: "e.g. 8 x 4 ft" })}
           {textField("grade", "Grade (optional)", { placeholder: "e.g. BWP" })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {textField(
+            "hsnCode",
+            "HSN code (optional)",
+            { placeholder: "e.g. 4412", inputMode: "numeric" },
+            "Filled in on quotations.",
+          )}
+          {textField(
+            "gstPercent",
+            "GST % (optional)",
+            { placeholder: "e.g. 18", inputMode: "decimal" },
+            "Filled in on quotations.",
+          )}
         </div>
       </FieldGroup>
     </FormDialog>

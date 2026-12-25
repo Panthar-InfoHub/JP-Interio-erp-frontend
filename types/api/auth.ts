@@ -110,6 +110,9 @@ export interface paths {
          *     - `subAdminAreas`: for Sub-Admins, the areas they may manage. Empty for everyone else.
          *     - `partner`: partners only (KYC state, type, business name); `null` for staff.
          *     - `zone`: `null` for Admin and Sub-Admins.
+         *     - `manager` (0.5.0, DEC-351): the person's manager, for "Reports to" in the field app: the ASM for a Sales
+         *       Executive, the Zonal Head for an ASM, the Admin who added a Zonal Head / Sub-Admin. `null` for an Admin and
+         *       **always `null` for partners** (the partner app gets its contacts from `/partner/status`).
          *     - `name` can be `null` for a partner who hasn't finished onboarding.
          */
         get: operations["getMe"];
@@ -375,6 +378,19 @@ export interface components {
              * @description The user's manager
              */
             parentId: string | null;
+            /** @description Staff only (DEC-351): the manager's details. null for an Admin and for every partner. */
+            manager: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+                /** @example 919000000121 */
+                phone: string;
+                role: {
+                    /** @enum {string} */
+                    key: "admin" | "sub_admin" | "zonal_head" | "asm" | "sales_executive";
+                    name: string;
+                } | null;
+            } | null;
             subAdminAreas: ("products" | "qr" | "rewards" | "partners" | "tasks" | "requests")[];
             /** @description Partners only */
             partner: {

@@ -47,6 +47,16 @@ export const queryKeys = {
     imports: (query: Record<string, string | number>) => ["leads", "imports", query] as const,
     importDetail: (id: string) => ["leads", "import", id] as const,
   },
+  /** Quotations (F17). */
+  quotations: {
+    all: ["quotations"] as const,
+    list: (query: Record<string, string | number>) => ["quotations", "list", query] as const,
+    detail: (id: string) => ["quotations", "detail", id] as const,
+    company: ["quotations", "company-details"] as const,
+    /** The partner picker on the form (verified, active partners). */
+    partners: (search: string) => ["quotations", "partners", search] as const,
+    products: (search: string) => ["quotations", "products", search] as const,
+  },
   /** Adding a partner from the panel (F14). */
   adminOnboarding: {
     all: ["admin-onboarding"] as const,

@@ -117,7 +117,7 @@ export const productsApi = {
   create: async (input: ProductCreate) =>
     (await apiClient.post<ApiSuccess<Product>>("/products", input)).data,
 
-  /** Send only what changes; `null` clears thickness / size / grade. SKU locked → 409. */
+  /** Send only what changes; `null` clears thickness / size / grade / HSN / GST %. SKU locked → 409. */
   update: async (id: string, changes: ProductUpdate) =>
     (await apiClient.patch<ApiSuccess<Product>>(product(id), changes)).data,
 

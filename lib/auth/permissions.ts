@@ -61,7 +61,9 @@ export type Capability =
   // Sales leads (F15, DEC-343 – DEC-345).
   | "leads.view"
   | "leads.manage"
-  | "leads.import";
+  | "leads.import"
+  // Quotations (F17, DEC-352): Admin only.
+  | "quotations.manage";
 
 /**
  * Only for showing / hiding things on screen. The server checks every request again

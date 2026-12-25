@@ -3,7 +3,8 @@
  * (backend/src/config/uploads.ts, docs/api/uploads.openapi.yaml). Checked here first so
  * the person gets a clear message before anything is sent; the server checks again.
  */
-export type UploadPurpose = "product_image" | "payout_proof" | "task_photo" | "kyc";
+export type UploadPurpose =
+  "product_image" | "payout_proof" | "task_photo" | "kyc" | "company_logo";
 
 export type UploadContentType =
   "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "image/heif";
@@ -35,6 +36,12 @@ export const UPLOAD_RULES: Record<
     types: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
     maxBytes: TEN_MB,
     typesLabel: "PDF, JPG, PNG, WebP or HEIC",
+  },
+  /** JP Interio's logo on quotation PDFs (F17, DEC-352). */
+  company_logo: {
+    types: ["image/jpeg", "image/png"],
+    maxBytes: 2 * 1024 * 1024,
+    typesLabel: "JPG or PNG",
   },
 };
 

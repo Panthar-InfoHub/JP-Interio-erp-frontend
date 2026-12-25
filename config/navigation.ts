@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileSpreadsheet,
+  FileText,
   FolderTree,
   IdCard,
   LayoutDashboard,
@@ -69,6 +70,14 @@ export const NAVIGATION: readonly NavGroup[] = [
     items: [
       // Sales leads: Admin and every Sub-Admin (F15, DEC-345).
       { label: "Leads", href: "/leads", icon: BookUser, anyOf: ["leads.view"], area: "F15" },
+      // Quotations: the Admin only (F17, DEC-352).
+      {
+        label: "Quotations",
+        href: "/quotations",
+        icon: FileText,
+        anyOf: ["quotations.manage"],
+        area: "F17",
+      },
     ],
   },
   {

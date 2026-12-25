@@ -224,7 +224,7 @@ export interface paths {
         /**
          * Add a product
          * @description **Admin, Products Sub-Admin.** Required: `sku`, `name`, `brandId`, `categoryId`, `mrp`, `imageUrl`.
-         *     Optional: `thickness`, `size`, `grade`. The brand must be on and the category effectively on.
+         *     Optional: `thickness`, `size`, `grade`, `hsnCode`, `gstPercent`. The brand must be on and the category effectively on.
          */
         post: operations["createProduct"];
         delete?: never;
@@ -251,7 +251,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a product
-         * @description Send only what changes. `null` (or `""`) clears `thickness` / `size` / `grade`.
+         * @description Send only what changes. `null` (or `""`) clears `thickness` / `size` / `grade` / `hsnCode` / `gstPercent`.
          *     A new `imageUrl` is checked first; the old image file is deleted after the save. The image can't be removed.
          *     Changing the brand or category needs them to be on. Nothing really changed → **200** `No change`.
          *     **The SKU can't change once the product has a QR batch** (`skuLocked: true`) → **409**. Other fields can still change.
@@ -502,6 +502,16 @@ export interface components {
              * @example 3250.50
              */
             mrp: string;
+            /**
+             * @description 4, 6 or 8 digits; for quotations (DEC-352)
+             * @example 4412
+             */
+            hsnCode: string | null;
+            /**
+             * @description GST %, always 2 decimals; null = not set (DEC-352)
+             * @example 18.00
+             */
+            gstPercent: string | null;
             imageUrl: string;
             /** @description The product's own switch */
             active: boolean;
@@ -550,6 +560,13 @@ export interface components {
             grade?: string;
             /** @description Rupees, more than 0, at most 2 decimals: 3250, 3250.5 or "3250.50" */
             mrp: number | string;
+            /**
+             * @description 4, 6 or 8 digits; for quotations (DEC-352)
+             * @example 4412
+             */
+            hsnCode?: string;
+            /** @description GST %, 0 – 100, at most 2 decimals; for quotations (DEC-352) */
+            gstPercent?: number | string;
             /** @description The `fileUrl` from a `product_image` upload link */
             imageUrl: string;
         };
@@ -564,6 +581,13 @@ export interface components {
             size: string | null;
             grade: string | null;
             mrp: number | string;
+            /**
+             * @description 4, 6 or 8 digits; for quotations (DEC-352)
+             * @example 4412
+             */
+            hsnCode: string | null;
+            /** @description GST %, 0 – 100, at most 2 decimals; for quotations (DEC-352) */
+            gstPercent: (number | string) | null;
             imageUrl: string;
         };
         CatalogProduct: {

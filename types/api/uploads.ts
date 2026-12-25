@@ -124,7 +124,7 @@ export interface operations {
                  */
                 "application/json": {
                     /** @enum {string} */
-                    purpose: "kyc" | "product_image" | "payout_proof" | "request_receipt" | "task_photo" | "ticket_photo";
+                    purpose: "kyc" | "product_image" | "payout_proof" | "request_receipt" | "task_photo" | "ticket_photo" | "company_logo";
                     /** @enum {string} */
                     contentType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "image/heif";
                     /** @description The exact file size in bytes (KYC up to 10 MB = 10485760; product_image, payout_proof, request_receipt, task_photo and ticket_photo up to 5 MB = 5242880) */
